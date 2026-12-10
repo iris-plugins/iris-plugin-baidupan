@@ -142,7 +142,7 @@ dependencies = [
 
 [[package]]
 name = "iris-plugin-baidupan"
-version = "0.0.2"
+version = "0.0.3"
 dependencies = [
  "iris-plugin-sdk",
  "miniz_oxide",
