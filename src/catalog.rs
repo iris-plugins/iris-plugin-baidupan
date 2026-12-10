@@ -352,6 +352,9 @@ pub fn build_sibling_playlist(
             source_id: source_id.into(),
             entry_id: encode_entry_id(item.fs_id, &item.path),
             title: sanitize_text(&item.name, 240),
+            kind: Some(item.kind.to_entry_kind()),
+            duration: None,
+            subtitle: None,
         })
         .collect()
 }

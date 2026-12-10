@@ -1,6 +1,6 @@
 [package]
 name = "iris-plugin-baidupan"
-version = "0.0.3"
+version = "0.0.4"
 edition = "2024"
 rust-version = "1.100"
 license = "MIT OR Apache-2.0"
@@ -11,7 +11,7 @@ description = "Standalone Baidu Netdisk Wasm sandbox plugin for Iris (Protocol 2
 crate-type = ["cdylib", "rlib"]
 
 [dependencies]
-iris-plugin-sdk = { git = "https://github.com/Alpenl/iris.git", tag = "v0.0.12" }
+iris-plugin-sdk = { git = "https://github.com/Alpenl/iris.git", tag = "v0.0.27" }
 miniz_oxide = "0.8"
 percent-encoding = "2.3"
 serde = { version = "1", features = ["derive"] }

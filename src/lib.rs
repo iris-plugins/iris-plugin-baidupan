@@ -227,6 +227,8 @@ pub struct BaiduPanPlugin {
     pub(crate) quota: Option<QuotaInfo>,
     pub(crate) prefs: Preferences,
     pub(crate) video_lookup: VideoCache,
+    /// When the space usage was last requested by the panel timer (ms).
+    pub(crate) quota_checked_ms: Option<u64>,
     synced_sources_auth: Option<bool>,
     init_secret_op: Option<Id>,
     init_prefs_op: Option<Id>,
@@ -460,7 +462,11 @@ impl BaiduPanPlugin {
                 }
                 Ok(cmds)
             }
-            HostEvent::Command { id, .. } => self.handle_action(state, &id, None, host, now_ms),
+            HostEvent::Command { id, snapshot } => match id.as_str() {
+                "switch_original" | "switch_transcode_1080" => Ok(self
+                    .switch_current_variant(&id, snapshot.as_ref().and_then(|s| s.uri.as_deref()))),
+                _ => self.handle_action(state, &id, None, host, now_ms),
+            },
             HostEvent::Action { id, value, .. } => {
                 self.handle_action(state, &id, value, host, now_ms)
             }

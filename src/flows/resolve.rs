@@ -114,7 +114,7 @@ impl BaiduPanPlugin {
                 if self.session.uid == 0 {
                     return vec![HostCommand::SourceError {
                         request_id,
-                        message: "尚未获取到账号 UID，请先点击「刷新配额」或重新登录".into(),
+                        message: "尚未获取到账号 UID，请运行命令「百度网盘：刷新账号与空间配额」或重新登录".into(),
                     }];
                 }
                 if now_secs == 0 {

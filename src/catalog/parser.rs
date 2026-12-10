@@ -45,6 +45,7 @@ pub fn parse_browse_response(
                     "登录凭据已失效或未授权，请重新扫码、粘贴 Cookie 或更新令牌".into(),
                 ),
                 filters: Vec::new(),
+                breadcrumbs: Vec::new(),
             },
             cache_dir: None,
             media_items: Vec::new(),
@@ -137,6 +138,11 @@ pub fn parse_browse_response(
                 subtitle: sub,
                 variants: Vec::new(),
                 thumbnail: None,
+                badge: None,
+                description: None,
+                watched_ratio: None,
+                actions: Vec::new(),
+                playable_folder: false,
             });
             continue;
         }
@@ -197,6 +203,11 @@ pub fn parse_browse_response(
             subtitle,
             variants: Vec::new(),
             thumbnail: thumb,
+            badge: None,
+            description: None,
+            watched_ratio: None,
+            actions: Vec::new(),
+            playable_folder: false,
         });
     }
 
@@ -284,6 +295,7 @@ pub fn parse_browse_response(
             authenticated: true,
             auth_hint: None,
             filters,
+            breadcrumbs: Vec::new(),
         },
         cache_dir,
         media_items,
@@ -355,12 +367,14 @@ fn sort_filters(order: &str, desc: bool) -> Vec<SourceFilter> {
                 opt("time", "按修改时间"),
                 opt("size", "按文件大小"),
             ],
+            required: false,
         },
         SourceFilter {
             id: "desc".into(),
             label: "顺序".into(),
             selected: Some(if desc { "1" } else { "0" }.into()),
             options: vec![opt("0", "升序"), opt("1", "降序")],
+            required: false,
         },
     ]
 }

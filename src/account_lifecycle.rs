@@ -236,6 +236,7 @@ impl BaiduPanPlugin {
         }
         self.session = StoredSession::default();
         self.quota = None;
+        self.quota_checked_ms = None;
         self.video_lookup.clear();
         state.last_resolved_video = None;
         self.flush_account_reset(state, None, host)

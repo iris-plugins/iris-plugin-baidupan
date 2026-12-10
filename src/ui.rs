@@ -39,182 +39,153 @@ pub fn sync_window_ui(
         }),
         accent: session.is_authenticated(),
         action_id: Some("login".into()),
+        color: None,
     };
 
-    let mut account_widgets = Vec::new();
+    let mut account = Vec::new();
     if session.is_authenticated() {
-        let mode_label = match session.mode {
-            AuthMode::Cookie => "扫码 / Cookie (PCS)",
-            AuthMode::OpenApi => "开放平台 OAuth",
-        };
-        account_widgets.push(Widget::Stat {
-            label: "当前账号".into(),
-            value: session
-                .username
-                .clone()
-                .unwrap_or_else(|| "百度网盘用户".into()),
-            accent: true,
-        });
-        account_widgets.push(Widget::Stat {
-            label: "会员 / 模式".into(),
-            value: format!("{} · {mode_label}", session.vip_label()),
-            accent: session.vip_type == Some(2),
-        });
+        let mut usage = session.vip_label().to_owned();
         if let Some(q) = quota
             && q.total > 0
         {
-            let ratio = ((q.used as f64) / (q.total as f64)).clamp(0.0, 1.0) as f32;
-            account_widgets.push(Widget::Progress {
-                label: format!(
-                    "已用 {} / {} ({:.1}%)",
-                    format_bytes(q.used),
-                    format_bytes(q.total),
-                    ratio * 100.0
-                ),
-                ratio,
-            });
+            usage = format!(
+                "{usage} · 已用 {} / {}",
+                format_bytes(q.used),
+                format_bytes(q.total)
+            );
         }
-        account_widgets.push(Widget::ButtonGroup {
-            buttons: vec![
-                ButtonSpec {
-                    label: "刷新配额".into(),
-                    action_id: "refresh_account".into(),
-                    icon: None,
-                    accent: false,
-                },
-                ButtonSpec {
-                    label: "切换账号".into(),
-                    action_id: "login".into(),
-                    icon: None,
-                    accent: false,
-                },
-                ButtonSpec {
-                    label: "退出登录".into(),
-                    action_id: "logout".into(),
-                    icon: None,
-                    accent: false,
-                },
-            ],
+        account.push(Widget::Stat {
+            label: session
+                .username
+                .clone()
+                .unwrap_or_else(|| "百度网盘用户".into()),
+            value: usage,
+            accent: session.vip_type == Some(2),
+            color: None,
         });
-    } else {
-        account_widgets.push(Widget::Label {
-            text: "未登录百度网盘。支持「百度网盘 App 扫码」、粘贴浏览器 Cookie（BDUSS）或填写开放平台 OAuth 令牌。".into(),
-            muted: true,
-            mono: false,
-        });
-        account_widgets.push(Widget::ButtonGroup {
+        account.push(muted(match session.mode {
+            AuthMode::Cookie => "通过 App 扫码或 Cookie 登录",
+            AuthMode::OpenApi => "通过开放平台令牌登录",
+        }));
+        account.push(Widget::ButtonGroup {
             buttons: vec![
-                ButtonSpec {
-                    label: "App 扫码登录".into(),
-                    action_id: "start_qr".into(),
-                    icon: None,
-                    accent: true,
-                },
-                ButtonSpec {
-                    label: "Cookie / OAuth…".into(),
-                    action_id: "login".into(),
-                    icon: None,
-                    accent: false,
-                },
+                button("切换账号", "login", false),
+                button("退出", "logout", false),
             ],
         });
     }
-
     if let Some(qr) = qr {
-        account_widgets.push(Widget::PixelGrid {
-            label: "手机「百度网盘 App」扫码登录".into(),
+        account.push(Widget::PixelGrid {
+            label: "打开手机上的「百度网盘」App，扫一扫".into(),
             rows: qr.matrix.clone(),
             copy_text: None,
             caption: Some(qr.status_hint.clone()),
         });
-        account_widgets.push(Widget::ButtonGroup {
+        account.push(Widget::ButtonGroup {
             buttons: vec![
-                ButtonSpec {
-                    label: "检查扫码状态".into(),
-                    action_id: "poll_qr".into(),
-                    icon: None,
-                    accent: true,
-                },
-                ButtonSpec {
-                    label: "刷新二维码".into(),
-                    action_id: "start_qr".into(),
-                    icon: None,
-                    accent: false,
-                },
+                button("刷新二维码", "start_qr", false),
+                button("其他登录方式", "login", false),
+            ],
+        });
+    } else if !session.is_authenticated() {
+        account.push(muted("未登录。用手机上的「百度网盘」App 扫码登录。"));
+        account.push(Widget::ButtonGroup {
+            buttons: vec![
+                button("扫码登录", "start_qr", true),
+                button("其他登录方式", "login", false),
             ],
         });
     }
+    if !session.is_authenticated() || qr.is_some() {
+        account.push(muted("凭据只存进系统钥匙串，不写进文件或日志。"));
+    }
 
-    let mut playback_widgets = vec![
+    let playback = vec![
         Widget::Select {
             id: "playback_mode".into(),
-            label: Some("视频默认播放线路".into()),
+            label: Some("默认线路".into()),
             selected: prefs.playback_mode.clone(),
             options: vec![
-                opt("direct", "原画直链 (Locate / Official)"),
-                opt("transcode_1080", "云端转码 · 1080P HLS"),
-                opt("transcode_720", "云端转码 · 720P HLS"),
-                opt("transcode_480", "云端转码 · 480P HLS"),
+                opt("direct", "原画"),
+                opt("transcode_1080", "转码 1080P"),
+                opt("transcode_720", "转码 720P"),
+                opt("transcode_480", "转码 480P"),
             ],
             action_id: Some("set_playback_mode".into()),
         },
+        muted("原画卡顿时，可在播放列表里临时换成转码。"),
         Widget::Toggle {
             id: "auto_subtitles".into(),
-            label: "自动挂载同目录外挂字幕 (.srt/.ass/.vtt)".into(),
+            label: "自动加载同名字幕".into(),
             checked: prefs.auto_subtitles,
             action_id: Some("set_auto_subtitles".into()),
         },
+        muted(".srt / .ass / .vtt"),
+    ];
+
+    let browse = vec![
         Widget::Toggle {
             id: "show_thumbnails".into(),
-            label: "目录列表加载云端缩略图".into(),
+            label: "显示缩略图".into(),
             checked: prefs.show_thumbnails,
             action_id: Some("set_show_thumbnails".into()),
         },
         Widget::Select {
             id: "default_order".into(),
-            label: Some("默认文件排序".into()),
+            label: Some("默认排序".into()),
             selected: prefs.default_order.clone(),
             options: vec![
-                opt("name", "按文件名"),
+                opt("name", "按名称"),
                 opt("time", "按修改时间"),
-                opt("size", "按文件大小"),
+                opt("size", "按大小"),
             ],
             action_id: Some("set_default_order".into()),
         },
     ];
-    if session.mode == AuthMode::OpenApi {
-        playback_widgets.insert(
-            1,
-            Widget::Select {
-                id: "openapi_link_api".into(),
-                label: Some("开放平台直链策略 (OpenList)".into()),
-                selected: prefs.openapi_link_api.clone(),
-                options: vec![
-                    opt("official", "官方 filemetas (pan.baidu.com)"),
-                    opt("crack", "DLNA filemetas (netdisk)"),
-                    opt("crack_video", "DLNA mediainfo (视频优化)"),
-                ],
-                action_id: Some("set_openapi_link_api".into()),
-            },
-        );
-    }
 
-    let panel = SidebarPanel {
-        title: "百度网盘 (BaiduNetdisk)".into(),
-        sections: vec![
-            SidebarSection {
-                heading: "账号与存储空间".into(),
-                widgets: account_widgets,
-            },
-            SidebarSection {
-                heading: "播放与浏览偏好".into(),
-                widgets: playback_widgets,
-            },
-        ],
-        timer: qr.map(|_| ViewTimer {
+    let advanced = vec![
+        Widget::Select {
+            id: "openapi_link_api".into(),
+            label: Some("直链接口".into()),
+            selected: prefs.openapi_link_api.clone(),
+            options: vec![
+                opt("official", "官方"),
+                opt("crack", "备用（DLNA 文件信息）"),
+                opt("crack_video", "备用（DLNA 视频信息）"),
+            ],
+            action_id: Some("set_openapi_link_api".into()),
+        },
+        muted("只在使用开放平台令牌登录时生效。"),
+    ];
+
+    let section = |heading: &str, widgets: Vec<Widget>| SidebarSection {
+        heading: heading.into(),
+        widgets,
+        collapsible: false,
+        collapsed: false,
+    };
+    // The panel timer only ticks while the panel is visible: it polls the QR
+    // login while one is pending, otherwise keeps the space usage fresh.
+    let timer = if qr.is_some() {
+        Some(ViewTimer {
             interval_ms: 2_000,
             action_id: "auto_poll_qr".into(),
-        }),
+        })
+    } else {
+        session.is_authenticated().then(|| ViewTimer {
+            interval_ms: 2_000,
+            action_id: "auto_refresh_quota".into(),
+        })
+    };
+    let panel = SidebarPanel {
+        title: "百度网盘".into(),
+        sections: vec![
+            section("账号", account),
+            section("播放", playback),
+            section("浏览", browse),
+            section("高级", advanced),
+        ],
+        timer,
     };
 
     vec![
@@ -237,20 +208,7 @@ pub fn build_login_modal(qr: Option<&PendingQr>) -> PluginModal {
             caption: Some(qr.status_hint.clone()),
         });
         widgets.push(Widget::ButtonGroup {
-            buttons: vec![
-                ButtonSpec {
-                    label: "我已在手机确认，检查状态".into(),
-                    action_id: "modal_poll_qr".into(),
-                    icon: None,
-                    accent: true,
-                },
-                ButtonSpec {
-                    label: "重新生成二维码".into(),
-                    action_id: "modal_start_qr".into(),
-                    icon: None,
-                    accent: false,
-                },
-            ],
+            buttons: vec![button("重新生成二维码", "modal_start_qr", false)],
         });
     } else {
         widgets.push(Widget::Button {
@@ -258,6 +216,9 @@ pub fn build_login_modal(qr: Option<&PendingQr>) -> PluginModal {
             action_id: "modal_start_qr".into(),
             icon: None,
             accent: true,
+            color: None,
+            disabled: false,
+            tooltip: None,
         });
     }
     widgets.push(Widget::Divider);
@@ -272,11 +233,9 @@ pub fn build_login_modal(qr: Option<&PendingQr>) -> PluginModal {
         action_id: None,
     });
     widgets.push(Widget::Divider);
-    widgets.push(Widget::Label {
-        text: "方式三（可选，OpenList / 开放平台用户）：若上方 Cookie 留空，则使用下方 OAuth 令牌登录。".into(),
-        muted: true,
-        mono: false,
-    });
+    widgets.push(muted(
+        "方式三（可选，开放平台用户）：若上方 Cookie 留空，则使用下方开放平台令牌登录。",
+    ));
     widgets.push(Widget::Input {
         id: "access_token".into(),
         label: Some("开放平台 access_token".into()),
@@ -321,6 +280,9 @@ pub fn build_login_modal(qr: Option<&PendingQr>) -> PluginModal {
             interval_ms: 2_000,
             action_id: "auto_modal_poll_qr".into(),
         }),
+        width: None,
+        max_height: None,
+        hide_footer: false,
     }
 }
 
@@ -339,26 +301,14 @@ pub fn sync_sources(authenticated: bool) -> HostCommand {
     };
     HostCommand::SetSources {
         sources: vec![
-            src(
-                "files",
-                "百度网盘 · 全部文件",
-                "全盘目录层级浏览、自然排序与全盘递归搜索",
-            ),
+            src("files", "百度网盘 · 文件", "按文件夹浏览整个网盘，可搜索"),
             src(
                 "videos",
-                "百度网盘 · 全部视频",
-                "云盘视频聚合视图（原画多线路直链 / 云端转码 HLS）",
+                "百度网盘 · 视频",
+                "网盘里的全部视频，原画或云端转码播放",
             ),
-            src(
-                "photos",
-                "百度网盘 · 全部照片",
-                "云盘照片与图库（广色域远程预览与缩略图）",
-            ),
-            src(
-                "audio",
-                "百度网盘 · 全部音频",
-                "云盘无损音乐与音频文件直连播放",
-            ),
+            src("photos", "百度网盘 · 照片", "网盘里的全部照片"),
+            src("audio", "百度网盘 · 音频", "网盘里的全部音乐和音频"),
         ],
     }
 }
@@ -375,6 +325,29 @@ pub fn refresh_all_sources() -> Vec<HostCommand> {
 pub fn toast(msg: impl Into<String>) -> HostCommand {
     HostCommand::ShowToast {
         message: msg.into(),
+    }
+}
+
+fn button(label: &str, action_id: &str, accent: bool) -> ButtonSpec {
+    ButtonSpec {
+        label: label.into(),
+        action_id: action_id.into(),
+        icon: None,
+        accent,
+        color: None,
+        disabled: false,
+        tooltip: None,
+    }
+}
+
+fn muted(text: &str) -> Widget {
+    Widget::Label {
+        text: text.into(),
+        muted: true,
+        mono: false,
+        color: None,
+        size: None,
+        bold: false,
     }
 }
 
