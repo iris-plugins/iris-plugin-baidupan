@@ -3,7 +3,7 @@
 use crate::{
     BaiduPanPlugin, HttpFlow, OAuthRetry, WindowState,
     auth::{self, StoredSession},
-    sign, ui,
+    catalog, media, sign, ui,
 };
 use iris_plugin_sdk::{
     api::v2::{ErrorCode, HostCommand},
@@ -12,7 +12,39 @@ use iris_plugin_sdk::{
 };
 use std::collections::BTreeMap;
 
+/// Minimum gap between automatic space-usage refreshes while the panel is open.
+const QUOTA_REFRESH_MS: u64 = 60_000;
+
 impl BaiduPanPlugin {
+    /// `switch_original` / `switch_transcode_1080`: asks the host to re-resolve
+    /// the current Baidu Netdisk video with another variant (same path as the
+    /// host's own variant picker).
+    pub(crate) fn switch_current_variant(&self, id: &str, uri: Option<&str>) -> Vec<HostCommand> {
+        let is_video = uri
+            .and_then(sign::parse_plugin_uri)
+            .is_some_and(|(_, entry_id)| {
+                self.video_lookup.get(&entry_id).is_some()
+                    || catalog::decode_entry_id(&entry_id).is_some_and(|(_, path)| {
+                        media::classify_file(media::basename(&path), 0)
+                            == Some(media::MediaType::Video)
+                    })
+            });
+        if !is_video {
+            return vec![ui::toast("当前播放的不是百度网盘视频")];
+        }
+        let (variant_id, label) = if id == "switch_original" {
+            ("orig.0", "原画")
+        } else {
+            ("hls.M3U8_AUTO_1080", "转码 1080P")
+        };
+        vec![
+            HostCommand::SwitchVariant {
+                variant_id: variant_id.into(),
+            },
+            ui::toast(format!("正在切换到{label}…")),
+        ]
+    }
+
     pub(crate) fn handle_action(
         &mut self,
         state: &mut WindowState,
@@ -88,6 +120,21 @@ impl BaiduPanPlugin {
                     }
                 } else if manual {
                     cmds.push(ui::toast("请先生成百度网盘登录二维码"));
+                }
+            }
+            "auto_refresh_quota" => {
+                // Panel timer tick: the host only runs it while the panel is
+                // visible, so this refreshes the space usage when it is opened.
+                let stale = self
+                    .quota_checked_ms
+                    .is_none_or(|t| now_ms.saturating_sub(t) >= QUOTA_REFRESH_MS);
+                let in_flight = state
+                    .http_jobs
+                    .values()
+                    .any(|j| matches!(j.flow, HttpFlow::Quota { .. }));
+                if self.session.is_authenticated() && stale && !in_flight {
+                    self.quota_checked_ms = Some(now_ms);
+                    self.request_quota(state, host);
                 }
             }
             "refresh_account" => {

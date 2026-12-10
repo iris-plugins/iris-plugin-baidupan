@@ -301,6 +301,10 @@ pub fn build_direct_resolved_media(
             subtitles: Vec::new(),
         },
         playlist: target.playlist.clone(),
+        start_position_secs: None,
+        chapters: Vec::new(),
+        heat: Vec::new(),
+        skip: Vec::new(),
     };
     trim_playlist_to_budget(&mut media);
     Ok(media)

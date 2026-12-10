@@ -13,6 +13,7 @@ use std::collections::VecDeque;
 mod account_lifecycle;
 mod paging;
 mod regressions;
+mod sidebar;
 
 impl super::VideoCache {
     pub(crate) fn is_empty(&self) -> bool {
@@ -238,6 +239,7 @@ fn qr_login_browse_locate_multi_cdn_and_sibling_subtitles_work_end_to_end() {
             HostEvent::Init {
                 protocol: 2,
                 abi: 2,
+                api_version: "0.0.1".into(),
                 host_version: "0.0.1".into(),
                 role: Role::Control,
                 generation: Generation::default(),

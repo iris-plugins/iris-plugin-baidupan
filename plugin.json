@@ -1,7 +1,7 @@
 {
   "id": "community.baidupan",
-  "name": "百度网盘 (BaiduNetdisk)",
-  "version": "0.0.3",
+  "name": "百度网盘",
+  "version": "0.0.4",
   "author": "Iris Community",
   "description": "参考 BaiduPCS-Rust 与 OpenList 接口设计的百度网盘 Wasm 插件：支持百度网盘 App 扫码、Cookie (BDUSS) 与开放平台 OAuth 登录；支持全盘目录浏览与搜索、视频/照片/音频分类视图、PCS Locate v4 / OpenAPI 原画多线路直链、云端转码 HLS（1080P/720P/480P）切换与同目录外挂字幕自动挂载。",
   "protocol": 2,
@@ -34,32 +34,32 @@
   "sources": [
     {
       "id": "files",
-      "name": "百度网盘 · 全部文件",
-      "subtitle": "全盘目录层级浏览、自然排序与全盘递归搜索",
+      "name": "百度网盘 · 文件",
+      "subtitle": "按文件夹浏览整个网盘，可搜索",
       "supports_search": true,
       "requires_auth": true,
       "auth_command_id": "login"
     },
     {
       "id": "videos",
-      "name": "百度网盘 · 全部视频",
-      "subtitle": "云盘视频聚合视图（原画多线路直链 / 云端转码 HLS）",
+      "name": "百度网盘 · 视频",
+      "subtitle": "网盘里的全部视频，原画或云端转码播放",
       "supports_search": true,
       "requires_auth": true,
       "auth_command_id": "login"
     },
     {
       "id": "photos",
-      "name": "百度网盘 · 全部照片",
-      "subtitle": "云盘照片与图库（广色域远程预览与缩略图）",
+      "name": "百度网盘 · 照片",
+      "subtitle": "网盘里的全部照片",
       "supports_search": true,
       "requires_auth": true,
       "auth_command_id": "login"
     },
     {
       "id": "audio",
-      "name": "百度网盘 · 全部音频",
-      "subtitle": "云盘无损音乐与音频文件直连播放",
+      "name": "百度网盘 · 音频",
+      "subtitle": "网盘里的全部音乐和音频",
       "supports_search": true,
       "requires_auth": true,
       "auth_command_id": "login"
@@ -69,6 +69,16 @@
     {
       "id": "login",
       "title": "百度网盘：扫码 / Cookie / OAuth 登录…"
+    },
+    {
+      "id": "switch_original",
+      "title": "百度网盘：切换到原画",
+      "context_menu": true
+    },
+    {
+      "id": "switch_transcode_1080",
+      "title": "百度网盘：切换到转码 1080P",
+      "context_menu": true
     },
     {
       "id": "poll_qr",
