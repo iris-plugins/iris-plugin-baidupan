@@ -1,3 +1,5 @@
+简体中文 · [English](README.en.md)
+
 # 百度网盘插件（`community.baidupan` · Protocol 2 / ABI 2）
 
 面向 [Iris](https://github.com/Alpenl/iris)（`v0.0.27+`，插件接口 `0.0.1`）的**独立百度网盘 Wasm 沙箱插件**，完全基于公开的 `iris-plugin-sdk` 构建，零主体代码侵入。
