@@ -67,6 +67,8 @@ impl BaiduPanPlugin {
                 Err(message) => vec![HostCommand::SourceError {
                     request_id,
                     message,
+                    focus_field: None,
+                    kind: Default::default(),
                 }],
             };
         }
@@ -86,6 +88,8 @@ impl BaiduPanPlugin {
                 return vec![HostCommand::SourceError {
                     request_id,
                     message,
+                    focus_field: None,
+                    kind: Default::default(),
                 }];
             }
         };
@@ -118,6 +122,8 @@ impl BaiduPanPlugin {
             return vec![HostCommand::SourceError {
                 request_id,
                 message: format!("无法发起网盘目录请求：{}", error_message(e)),
+                focus_field: None,
+                kind: Default::default(),
             }];
         }
         Vec::new()
@@ -311,6 +317,8 @@ impl BaiduPanPlugin {
                 } else {
                     format!("百度网盘网络请求失败 ({})", error_message(code))
                 },
+                focus_field: None,
+                kind: Default::default(),
             }],
             HttpFlow::OAuthRefresh { retry, .. } => {
                 if let Some(request_id) = retry.request_id() {
@@ -320,6 +328,8 @@ impl BaiduPanPlugin {
                             "刷新 OAuth 令牌失败 ({})，请重新登录",
                             error_message(code)
                         ),
+                        focus_field: None,
+                        kind: Default::default(),
                     }]
                 } else {
                     vec![ui::toast(format!(
@@ -397,12 +407,16 @@ impl BaiduPanPlugin {
                     return vec![HostCommand::SourceError {
                         request_id,
                         message: "账号状态已变更，请刷新目录".into(),
+                        focus_field: None,
+                        kind: Default::default(),
                     }];
                 }
                 let Ok(json) = serde_json::from_slice::<Value>(&body) else {
                     return vec![HostCommand::SourceError {
                         request_id,
                         message: "百度网盘目录接口返回的 JSON 格式无效".into(),
+                        focus_field: None,
+                        kind: Default::default(),
                     }];
                 };
                 let errno = json.get("errno").and_then(Value::as_i64).unwrap_or(0);
@@ -471,12 +485,16 @@ impl BaiduPanPlugin {
                             Err(message) => vec![HostCommand::SourceError {
                                 request_id,
                                 message,
+                                focus_field: None,
+                                kind: Default::default(),
                             }],
                         }
                     }
                     Err(message) => vec![HostCommand::SourceError {
                         request_id,
                         message,
+                        focus_field: None,
+                        kind: Default::default(),
                     }],
                 }
             }

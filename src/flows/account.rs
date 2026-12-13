@@ -559,6 +559,8 @@ fn fail_oauth_retry(retry: &OAuthRetry, msg: &str) -> Vec<HostCommand> {
         vec![HostCommand::SourceError {
             request_id,
             message: msg.to_owned(),
+            focus_field: None,
+            kind: Default::default(),
         }]
     } else {
         vec![ui::toast(msg)]

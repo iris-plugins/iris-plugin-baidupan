@@ -31,12 +31,16 @@ impl BaiduPanPlugin {
             return vec![HostCommand::SourceError {
                 request_id,
                 message: "请先登录百度网盘账号".into(),
+                focus_field: None,
+                kind: Default::default(),
             }];
         }
         let Some((fs_id, path)) = catalog::decode_entry_id(entry_id) else {
             return vec![HostCommand::SourceError {
                 request_id,
                 message: "无效的百度网盘文件标识".into(),
+                focus_field: None,
+                kind: Default::default(),
             }];
         };
         let parent = media::parent_dir(&path).unwrap_or_else(|| "/".into());
@@ -114,7 +118,7 @@ impl BaiduPanPlugin {
                 if self.session.uid == 0 {
                     return vec![HostCommand::SourceError {
                         request_id,
-                        message: "尚未获取到账号 UID，请运行命令「百度网盘：刷新账号与空间配额」或重新登录".into(),
+                        message: "尚未获取到账号 UID，请运行命令「百度网盘：刷新账号与空间配额」或重新登录".into(), focus_field: None, kind: Default::default(),
                     }];
                 }
                 if now_secs == 0 {
@@ -125,7 +129,7 @@ impl BaiduPanPlugin {
                         },
                         HostCommand::SourceError {
                             request_id,
-                            message: "系统时钟不可用，无法生成百度网盘直链签名".into(),
+                            message: "系统时钟不可用，无法生成百度网盘直链签名".into(), focus_field: None, kind: Default::default(),
                         },
                     ];
                 }
@@ -154,6 +158,8 @@ impl BaiduPanPlugin {
                     return vec![HostCommand::SourceError {
                         request_id,
                         message: format!("无法发起 PCS Locate 取链请求：{}", error_message(e)),
+                        focus_field: None,
+                        kind: Default::default(),
                     }];
                 }
                 Vec::new()
@@ -171,6 +177,8 @@ impl BaiduPanPlugin {
                         return vec![HostCommand::SourceError {
                             request_id,
                             message,
+                            focus_field: None,
+                            kind: Default::default(),
                         }];
                     }
                 };
@@ -195,6 +203,8 @@ impl BaiduPanPlugin {
                     return vec![HostCommand::SourceError {
                         request_id,
                         message: format!("无法发起开放平台取链请求：{}", error_message(e)),
+                        focus_field: None,
+                        kind: Default::default(),
                     }];
                 }
                 Vec::new()
@@ -237,6 +247,8 @@ impl BaiduPanPlugin {
             return vec![HostCommand::SourceError {
                 request_id,
                 message: format!("无法请求云端转码流：{}", error_message(e)),
+                focus_field: None,
+                kind: Default::default(),
             }];
         }
         Vec::new()
@@ -263,6 +275,8 @@ impl BaiduPanPlugin {
                     return vec![HostCommand::SourceError {
                         request_id,
                         message: "PCS Locate 响应格式无效".into(),
+                        focus_field: None,
+                        kind: Default::default(),
                     }];
                 };
                 match playback::parse_locate_download_urls(&json) {
@@ -282,6 +296,8 @@ impl BaiduPanPlugin {
                         Err(message) => vec![HostCommand::SourceError {
                             request_id,
                             message,
+                            focus_field: None,
+                            kind: Default::default(),
                         }],
                     },
                     Err((errno, msg)) => {
@@ -304,6 +320,8 @@ impl BaiduPanPlugin {
                         vec![HostCommand::SourceError {
                             request_id,
                             message: format!("获取直链失败 (errno={errno})：{msg}"),
+                            focus_field: None,
+                            kind: Default::default(),
                         }]
                     }
                 }
@@ -320,6 +338,8 @@ impl BaiduPanPlugin {
                     return vec![HostCommand::SourceError {
                         request_id,
                         message: "开放平台取链响应格式无效".into(),
+                        focus_field: None,
+                        kind: Default::default(),
                     }];
                 };
                 match playback::parse_openapi_dlink(&json, api_kind) {
@@ -371,6 +391,8 @@ impl BaiduPanPlugin {
                             Err(message) => vec![HostCommand::SourceError {
                                 request_id,
                                 message,
+                                focus_field: None,
+                                kind: Default::default(),
                             }],
                         }
                     }
@@ -395,6 +417,8 @@ impl BaiduPanPlugin {
                         vec![HostCommand::SourceError {
                             request_id,
                             message: format!("开放平台取链失败 (errno={errno})：{msg}"),
+                            focus_field: None,
+                            kind: Default::default(),
                         }]
                     }
                 }
@@ -427,6 +451,8 @@ impl BaiduPanPlugin {
                     Err(message) => vec![HostCommand::SourceError {
                         request_id,
                         message,
+                        focus_field: None,
+                        kind: Default::default(),
                     }],
                 }
             }
@@ -453,6 +479,8 @@ impl BaiduPanPlugin {
                 Ok(StreamingParse::NeedAdToken(_)) => vec![HostCommand::SourceError {
                     request_id,
                     message: "云端转码流需要广告验证或会员权限，请尝试切换「原画直链」".into(),
+                    focus_field: None,
+                    kind: Default::default(),
                 }],
                 Ok(StreamingParse::VirtualHls(hls)) => {
                     match playback::build_hls_resolved_media(&target, &profile, &hls, |bytes| {
@@ -468,6 +496,8 @@ impl BaiduPanPlugin {
                         Err(message) => vec![HostCommand::SourceError {
                             request_id,
                             message,
+                            focus_field: None,
+                            kind: Default::default(),
                         }],
                     }
                 }
@@ -492,6 +522,8 @@ impl BaiduPanPlugin {
                     vec![HostCommand::SourceError {
                         request_id,
                         message: format!("云端转码失败 (errno={errno})：{msg}"),
+                        focus_field: None,
+                        kind: Default::default(),
                     }]
                 }
             },
