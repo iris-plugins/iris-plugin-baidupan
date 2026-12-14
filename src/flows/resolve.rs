@@ -8,10 +8,14 @@ use crate::{
     sign::encode_query_component,
 };
 use iris_plugin_sdk::{
-    api::v2::{HostCommand, Id, LogLevel},
+    api::{
+        SourceErrorKind,
+        v2::{HostCommand, Id, LogLevel},
+    },
     client::Host,
     error_message,
     serde_json::{self, Value},
+    source::source_error,
 };
 
 impl BaiduPanPlugin {
@@ -28,16 +32,20 @@ impl BaiduPanPlugin {
         now_secs: u64,
     ) -> Vec<HostCommand> {
         if !self.session.is_authenticated() {
-            return vec![HostCommand::SourceError {
+            return vec![source_error(
                 request_id,
-                message: "请先登录百度网盘账号".into(),
-            }];
+                "请先登录百度网盘账号",
+                SourceErrorKind::Auth,
+                None,
+            )];
         }
         let Some((fs_id, path)) = catalog::decode_entry_id(entry_id) else {
-            return vec![HostCommand::SourceError {
+            return vec![source_error(
                 request_id,
-                message: "无效的百度网盘文件标识".into(),
-            }];
+                "无效的百度网盘文件标识",
+                SourceErrorKind::NotFound,
+                None,
+            )];
         };
         let parent = media::parent_dir(&path).unwrap_or_else(|| "/".into());
         let cached_item = state
@@ -112,10 +120,12 @@ impl BaiduPanPlugin {
         match self.session.mode {
             AuthMode::Cookie => {
                 if self.session.uid == 0 {
-                    return vec![HostCommand::SourceError {
+                    return vec![source_error(
                         request_id,
-                        message: "尚未获取到账号 UID，请运行命令「百度网盘：刷新账号与空间配额」或重新登录".into(),
-                    }];
+                        "尚未获取到账号 UID，请运行命令「百度网盘：刷新账号与空间配额」或重新登录",
+                        SourceErrorKind::Auth,
+                        None,
+                    )];
                 }
                 if now_secs == 0 {
                     return vec![
@@ -123,10 +133,12 @@ impl BaiduPanPlugin {
                             level: LogLevel::Error,
                             message: "baidupan: system wall clock unavailable (now_ms == 0); refusing to sign PCS Locate request".into(),
                         },
-                        HostCommand::SourceError {
+                        source_error(
                             request_id,
-                            message: "系统时钟不可用，无法生成百度网盘直链签名".into(),
-                        },
+                            "系统时钟不可用，无法生成百度网盘直链签名",
+                            SourceErrorKind::Config,
+                            None,
+                        ),
                     ];
                 }
                 let url = playback::build_locate_download_url(
@@ -151,10 +163,12 @@ impl BaiduPanPlugin {
                     },
                     host,
                 ) {
-                    return vec![HostCommand::SourceError {
+                    return vec![source_error(
                         request_id,
-                        message: format!("无法发起 PCS Locate 取链请求：{}", error_message(e)),
-                    }];
+                        format!("无法发起 PCS Locate 取链请求：{}", error_message(e)),
+                        SourceErrorKind::Network,
+                        None,
+                    )];
                 }
                 Vec::new()
             }
@@ -168,10 +182,12 @@ impl BaiduPanPlugin {
                 ) {
                     Ok(u) => u,
                     Err(message) => {
-                        return vec![HostCommand::SourceError {
+                        return vec![source_error(
                             request_id,
                             message,
-                        }];
+                            SourceErrorKind::Config,
+                            None,
+                        )];
                     }
                 };
                 if let Err(e) = self.start_http(
@@ -192,10 +208,12 @@ impl BaiduPanPlugin {
                     },
                     host,
                 ) {
-                    return vec![HostCommand::SourceError {
+                    return vec![source_error(
                         request_id,
-                        message: format!("无法发起开放平台取链请求：{}", error_message(e)),
-                    }];
+                        format!("无法发起开放平台取链请求：{}", error_message(e)),
+                        SourceErrorKind::Network,
+                        None,
+                    )];
                 }
                 Vec::new()
             }
@@ -234,10 +252,12 @@ impl BaiduPanPlugin {
             },
             host,
         ) {
-            return vec![HostCommand::SourceError {
+            return vec![source_error(
                 request_id,
-                message: format!("无法请求云端转码流：{}", error_message(e)),
-            }];
+                format!("无法请求云端转码流：{}", error_message(e)),
+                SourceErrorKind::Network,
+                None,
+            )];
         }
         Vec::new()
     }
@@ -260,10 +280,12 @@ impl BaiduPanPlugin {
                 allow_hls_fallback,
             } => {
                 let Ok(json) = serde_json::from_slice::<Value>(body) else {
-                    return vec![HostCommand::SourceError {
+                    return vec![source_error(
                         request_id,
-                        message: "PCS Locate 响应格式无效".into(),
-                    }];
+                        "PCS Locate 响应格式无效",
+                        SourceErrorKind::Network,
+                        None,
+                    )];
                 };
                 match playback::parse_locate_download_urls(&json) {
                     Ok(urls) => match playback::build_direct_resolved_media(
@@ -279,10 +301,12 @@ impl BaiduPanPlugin {
                                 media: Box::new(media),
                             }]
                         }
-                        Err(message) => vec![HostCommand::SourceError {
+                        Err(message) => vec![source_error(
                             request_id,
                             message,
-                        }],
+                            SourceErrorKind::Network,
+                            None,
+                        )],
                     },
                     Err((errno, msg)) => {
                         if allow_hls_fallback
@@ -301,10 +325,12 @@ impl BaiduPanPlugin {
                                 host,
                             );
                         }
-                        vec![HostCommand::SourceError {
+                        vec![source_error(
                             request_id,
-                            message: format!("获取直链失败 (errno={errno})：{msg}"),
-                        }]
+                            format!("获取直链失败 (errno={errno})：{msg}"),
+                            SourceErrorKind::Network,
+                            None,
+                        )]
                     }
                 }
             }
@@ -317,10 +343,12 @@ impl BaiduPanPlugin {
                 retried_oauth,
             } => {
                 let Ok(json) = serde_json::from_slice::<Value>(body) else {
-                    return vec![HostCommand::SourceError {
+                    return vec![source_error(
                         request_id,
-                        message: "开放平台取链响应格式无效".into(),
-                    }];
+                        "开放平台取链响应格式无效",
+                        SourceErrorKind::Network,
+                        None,
+                    )];
                 };
                 match playback::parse_openapi_dlink(&json, api_kind) {
                     Ok(dlink) => {
@@ -368,10 +396,12 @@ impl BaiduPanPlugin {
                                     media: Box::new(media),
                                 }]
                             }
-                            Err(message) => vec![HostCommand::SourceError {
+                            Err(message) => vec![source_error(
                                 request_id,
                                 message,
-                            }],
+                                SourceErrorKind::Network,
+                                None,
+                            )],
                         }
                     }
                     Err((errno, msg)) => {
@@ -392,10 +422,12 @@ impl BaiduPanPlugin {
                                 return Vec::new();
                             }
                         }
-                        vec![HostCommand::SourceError {
+                        vec![source_error(
                             request_id,
-                            message: format!("开放平台取链失败 (errno={errno})：{msg}"),
-                        }]
+                            format!("开放平台取链失败 (errno={errno})：{msg}"),
+                            SourceErrorKind::Network,
+                            None,
+                        )]
                     }
                 }
             }
@@ -424,10 +456,12 @@ impl BaiduPanPlugin {
                             media: Box::new(media),
                         }]
                     }
-                    Err(message) => vec![HostCommand::SourceError {
+                    Err(message) => vec![source_error(
                         request_id,
                         message,
-                    }],
+                        SourceErrorKind::Network,
+                        None,
+                    )],
                 }
             }
             HttpFlow::ResolveStreaming {
@@ -450,10 +484,12 @@ impl BaiduPanPlugin {
                         retried_oauth,
                         host,
                     ),
-                Ok(StreamingParse::NeedAdToken(_)) => vec![HostCommand::SourceError {
+                Ok(StreamingParse::NeedAdToken(_)) => vec![source_error(
                     request_id,
-                    message: "云端转码流需要广告验证或会员权限，请尝试切换「原画直链」".into(),
-                }],
+                    "云端转码流需要广告验证或会员权限，请尝试切换「原画直链」",
+                    SourceErrorKind::Auth,
+                    None,
+                )],
                 Ok(StreamingParse::VirtualHls(hls)) => {
                     match playback::build_hls_resolved_media(&target, &profile, &hls, |bytes| {
                         host.blob(bytes)
@@ -465,10 +501,12 @@ impl BaiduPanPlugin {
                                 media: Box::new(media),
                             }]
                         }
-                        Err(message) => vec![HostCommand::SourceError {
+                        Err(message) => vec![source_error(
                             request_id,
                             message,
-                        }],
+                            SourceErrorKind::Network,
+                            None,
+                        )],
                     }
                 }
                 Err((errno, msg)) => {
@@ -489,10 +527,12 @@ impl BaiduPanPlugin {
                             return Vec::new();
                         }
                     }
-                    vec![HostCommand::SourceError {
+                    vec![source_error(
                         request_id,
-                        message: format!("云端转码失败 (errno={errno})：{msg}"),
-                    }]
+                        format!("云端转码失败 (errno={errno})：{msg}"),
+                        SourceErrorKind::Network,
+                        None,
+                    )]
                 }
             },
             _ => Vec::new(),

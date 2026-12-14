@@ -8,13 +8,17 @@ use crate::{
     ui,
 };
 use iris_plugin_sdk::{
-    api::v2::{
-        ErrorCode, HostCommand,
-        task::{CredentialBucket, Task},
+    api::{
+        SourceErrorKind,
+        v2::{
+            ErrorCode, HostCommand,
+            task::{CredentialBucket, Task},
+        },
     },
     client::Host,
     error_message,
     serde_json::{self, Value},
+    source::source_error,
 };
 
 impl BaiduPanPlugin {
@@ -556,10 +560,7 @@ impl BaiduPanPlugin {
 
 fn fail_oauth_retry(retry: &OAuthRetry, msg: &str) -> Vec<HostCommand> {
     if let Some(request_id) = retry.request_id() {
-        vec![HostCommand::SourceError {
-            request_id,
-            message: msg.to_owned(),
-        }]
+        vec![source_error(request_id, msg, SourceErrorKind::Auth, None)]
     } else {
         vec![ui::toast(msg)]
     }

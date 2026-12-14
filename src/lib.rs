@@ -470,7 +470,7 @@ impl BaiduPanPlugin {
             HostEvent::Action { id, value, .. } => {
                 self.handle_action(state, &id, value, host, now_ms)
             }
-            HostEvent::ModalSubmit { id, values } => {
+            HostEvent::ModalSubmit { id, values, .. } => {
                 self.handle_modal_submit(state, &id, &values, host)
             }
             HostEvent::ModalCancel { id } => {

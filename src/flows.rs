@@ -10,14 +10,18 @@ use crate::{
     ActiveHttp, BaiduPanPlugin, HttpFlow, OAuthRetry, WindowState, auth, catalog, sign, ui,
 };
 use iris_plugin_sdk::{
-    api::v2::{
-        ErrorCode, HostCommand, Id,
-        task::Task,
-        task_result::{HttpResult, ReadResult, StoreWrite},
+    api::{
+        SourceErrorKind,
+        v2::{
+            ErrorCode, HostCommand, Id,
+            task::Task,
+            task_result::{HttpResult, ReadResult, StoreWrite},
+        },
     },
     client::{Host, completed},
     error_message,
     serde_json::{self, Value},
+    source::source_error,
 };
 use std::collections::BTreeMap;
 
@@ -64,10 +68,12 @@ impl BaiduPanPlugin {
                     request_id,
                     page: Box::new(page),
                 }],
-                Err(message) => vec![HostCommand::SourceError {
+                Err(message) => vec![source_error(
                     request_id,
                     message,
-                }],
+                    SourceErrorKind::Network,
+                    None,
+                )],
             };
         }
         state.browse_page = None;
@@ -83,10 +89,12 @@ impl BaiduPanPlugin {
         ) {
             Ok(p) => p,
             Err(message) => {
-                return vec![HostCommand::SourceError {
-                    request_id,
-                    message,
-                }];
+                let kind = if message.contains("登录") {
+                    SourceErrorKind::Auth
+                } else {
+                    SourceErrorKind::Network
+                };
+                return vec![source_error(request_id, message, kind, None)];
             }
         };
         let headers = if plan.use_pcs_ua {
@@ -115,10 +123,12 @@ impl BaiduPanPlugin {
             },
             host,
         ) {
-            return vec![HostCommand::SourceError {
+            return vec![source_error(
                 request_id,
-                message: format!("无法发起网盘目录请求：{}", error_message(e)),
-            }];
+                format!("无法发起网盘目录请求：{}", error_message(e)),
+                SourceErrorKind::Network,
+                None,
+            )];
         }
         Vec::new()
     }
@@ -301,9 +311,9 @@ impl BaiduPanPlugin {
             | HttpFlow::ResolveLocate { request_id, .. }
             | HttpFlow::ResolveOpenApiMeta { request_id, .. }
             | HttpFlow::ResolveOpenApiHead { request_id, .. }
-            | HttpFlow::ResolveStreaming { request_id, .. } => vec![HostCommand::SourceError {
-                request_id: *request_id,
-                message: if code == ErrorCode::Denied {
+            | HttpFlow::ResolveStreaming { request_id, .. } => vec![source_error(
+                *request_id,
+                if code == ErrorCode::Denied {
                     format!(
                         "百度网盘网络请求被拒绝：{}{denied_hint}",
                         error_message(code)
@@ -311,16 +321,17 @@ impl BaiduPanPlugin {
                 } else {
                     format!("百度网盘网络请求失败 ({})", error_message(code))
                 },
-            }],
+                SourceErrorKind::Network,
+                None,
+            )],
             HttpFlow::OAuthRefresh { retry, .. } => {
                 if let Some(request_id) = retry.request_id() {
-                    vec![HostCommand::SourceError {
+                    vec![source_error(
                         request_id,
-                        message: format!(
-                            "刷新 OAuth 令牌失败 ({})，请重新登录",
-                            error_message(code)
-                        ),
-                    }]
+                        format!("刷新 OAuth 令牌失败 ({})，请重新登录", error_message(code)),
+                        SourceErrorKind::Auth,
+                        None,
+                    )]
                 } else {
                     vec![ui::toast(format!(
                         "刷新 OAuth 令牌失败：{}",
@@ -394,16 +405,20 @@ impl BaiduPanPlugin {
                 retried_oauth,
             } => {
                 if account_epoch != self.account_epoch {
-                    return vec![HostCommand::SourceError {
+                    return vec![source_error(
                         request_id,
-                        message: "账号状态已变更，请刷新目录".into(),
-                    }];
+                        "账号状态已变更，请刷新目录",
+                        SourceErrorKind::Auth,
+                        None,
+                    )];
                 }
                 let Ok(json) = serde_json::from_slice::<Value>(&body) else {
-                    return vec![HostCommand::SourceError {
+                    return vec![source_error(
                         request_id,
-                        message: "百度网盘目录接口返回的 JSON 格式无效".into(),
-                    }];
+                        "百度网盘目录接口返回的 JSON 格式无效",
+                        SourceErrorKind::Network,
+                        None,
+                    )];
                 };
                 let errno = json.get("errno").and_then(Value::as_i64).unwrap_or(0);
                 if !retried_oauth
@@ -468,16 +483,20 @@ impl BaiduPanPlugin {
                                     page: Box::new(page),
                                 }]
                             }
-                            Err(message) => vec![HostCommand::SourceError {
+                            Err(message) => vec![source_error(
                                 request_id,
                                 message,
-                            }],
+                                SourceErrorKind::Network,
+                                None,
+                            )],
                         }
                     }
-                    Err(message) => vec![HostCommand::SourceError {
+                    Err(message) => vec![source_error(
                         request_id,
                         message,
-                    }],
+                        SourceErrorKind::Network,
+                        None,
+                    )],
                 }
             }
             flow @ (HttpFlow::QrGetSign { .. }

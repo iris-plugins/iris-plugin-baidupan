@@ -112,6 +112,7 @@ pub fn sync_window_ui(
                 opt("transcode_480", "转码 480P"),
             ],
             action_id: Some("set_playback_mode".into()),
+            visible_when: None,
         },
         muted("原画卡顿时，可在播放列表里临时换成转码。"),
         Widget::Toggle {
@@ -119,6 +120,7 @@ pub fn sync_window_ui(
             label: "自动加载同名字幕".into(),
             checked: prefs.auto_subtitles,
             action_id: Some("set_auto_subtitles".into()),
+            visible_when: None,
         },
         muted(".srt / .ass / .vtt"),
     ];
@@ -129,6 +131,7 @@ pub fn sync_window_ui(
             label: "显示缩略图".into(),
             checked: prefs.show_thumbnails,
             action_id: Some("set_show_thumbnails".into()),
+            visible_when: None,
         },
         Widget::Select {
             id: "default_order".into(),
@@ -140,6 +143,7 @@ pub fn sync_window_ui(
                 opt("size", "按大小"),
             ],
             action_id: Some("set_default_order".into()),
+            visible_when: None,
         },
     ];
 
@@ -154,6 +158,7 @@ pub fn sync_window_ui(
                 opt("crack_video", "备用（DLNA 视频信息）"),
             ],
             action_id: Some("set_openapi_link_api".into()),
+            visible_when: None,
         },
         muted("只在使用开放平台令牌登录时生效。"),
     ];
@@ -192,8 +197,8 @@ pub fn sync_window_ui(
         HostCommand::SetSidebar {
             panel: Some(Box::new(panel)),
         },
-        HostCommand::SetStatus {
-            badge: Some(Box::new(badge)),
+        HostCommand::SetStatuses {
+            badges: vec![badge],
         },
     ]
 }
@@ -231,6 +236,7 @@ pub fn build_login_modal(qr: Option<&PendingQr>) -> PluginModal {
         placeholder: "BDUSS=xxx; STOKEN=yyy".into(),
         secret: true,
         action_id: None,
+        visible_when: None,
     });
     widgets.push(Widget::Divider);
     widgets.push(muted(
@@ -243,6 +249,7 @@ pub fn build_login_modal(qr: Option<&PendingQr>) -> PluginModal {
         placeholder: "121.xxxx.2592000.xxxx".into(),
         secret: true,
         action_id: None,
+        visible_when: None,
     });
     widgets.push(Widget::Input {
         id: "refresh_token".into(),
@@ -251,6 +258,7 @@ pub fn build_login_modal(qr: Option<&PendingQr>) -> PluginModal {
         placeholder: "122.xxxx".into(),
         secret: true,
         action_id: None,
+        visible_when: None,
     });
     widgets.push(Widget::Input {
         id: "client_id".into(),
@@ -259,6 +267,7 @@ pub fn build_login_modal(qr: Option<&PendingQr>) -> PluginModal {
         placeholder: "百度网盘开放平台 AppKey".into(),
         secret: false,
         action_id: None,
+        visible_when: None,
     });
     widgets.push(Widget::Input {
         id: "client_secret".into(),
@@ -267,6 +276,7 @@ pub fn build_login_modal(qr: Option<&PendingQr>) -> PluginModal {
         placeholder: "百度网盘开放平台 SecretKey".into(),
         secret: true,
         action_id: None,
+        visible_when: None,
     });
 
     PluginModal {
@@ -276,6 +286,8 @@ pub fn build_login_modal(qr: Option<&PendingQr>) -> PluginModal {
         widgets,
         submit_label: Some("保存凭据并校验".into()),
         cancel_label: Some("关闭".into()),
+        secondary_actions: Vec::new(),
+        status: None,
         timer: qr.map(|_| ViewTimer {
             interval_ms: 2_000,
             action_id: "auto_modal_poll_qr".into(),
@@ -348,6 +360,7 @@ fn muted(text: &str) -> Widget {
         color: None,
         size: None,
         bold: false,
+        visible_when: None,
     }
 }
 

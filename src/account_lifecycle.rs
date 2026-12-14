@@ -5,13 +5,17 @@ use crate::{
     ui,
 };
 use iris_plugin_sdk::{
-    api::v2::{
-        HostCommand, HostEvent, Id,
-        task::{CredentialBucket, Task},
-        task_result::{HttpResult, ReadResult},
+    api::{
+        SourceErrorKind,
+        v2::{
+            HostCommand, HostEvent, Id,
+            task::{CredentialBucket, Task},
+            task_result::{HttpResult, ReadResult},
+        },
     },
     client::{Host, completed},
     serde_json::{self, Value},
+    source::source_error,
 };
 use std::collections::BTreeSet;
 
@@ -274,9 +278,13 @@ impl BaiduPanPlugin {
 
         requests
             .into_iter()
-            .map(|request_id| HostCommand::SourceError {
-                request_id,
-                message: "账号已切换，请刷新目录".into(),
+            .map(|request_id| {
+                source_error(
+                    request_id,
+                    "账号已切换，请刷新目录",
+                    SourceErrorKind::Auth,
+                    None,
+                )
             })
             .collect()
     }
@@ -324,17 +332,14 @@ impl BaiduPanPlugin {
         state.browse_cursors.clear();
         state.browse_page = None;
         state.last_resolved_video = None;
-        let msg = if self.session.is_authenticated() {
-            "账号已切换，请刷新目录"
+        let (msg, kind) = if self.session.is_authenticated() {
+            ("账号已切换，请刷新目录", SourceErrorKind::Network)
         } else {
-            "账号已退出，请重新登录或刷新目录"
+            ("账号已退出，请重新登录或刷新目录", SourceErrorKind::Auth)
         };
         let mut commands: Vec<_> = requests
             .into_iter()
-            .map(|request_id| HostCommand::SourceError {
-                request_id,
-                message: msg.into(),
-            })
+            .map(|request_id| source_error(request_id, msg, kind, None))
             .collect();
         commands.extend(self.sync_ui(state));
         commands.extend(ui::refresh_all_sources());
