@@ -12,10 +12,10 @@ A standalone **Baidu Netdisk Wasm sandbox plugin** for [Iris](https://github.com
    - Uses **Baidu Netdisk App QR code sign-in** by default with automatic scan status polling; **Cookie (`BDUSS` / `STOKEN`)** and **Open Platform Token** are available under **Other Sign-In Methods**. Credentials are stored encrypted in macOS Keychain / Windows Credential Manager.
    - Storage quota refreshes automatically when opening the Settings panel and displays inline with the account row.
 2. **Full Drive Directory & Four Aggregated Media Views (`media_source`)**:
-   - Four sources: `Files` (folder tree, natural sorting, full-drive search), `Videos`, `Photos`, and `Audio` (cross-folder views). In Iris's two-page sidebar they fold under a single **百度网盘** entry with top tabs; older Iris versions list all four sources individually.
+   - Four sources: `Files` (folder tree, natural sorting, full-drive search), `Videos`, `Photos`, and `Audio` (cross-folder views). On the sidebar's `Browse` page they fold under a single **百度网盘** entry with top tabs.
 3. **Direct Original-Quality & Cloud-Transcoded HLS Playback**:
    - Supports **PCS Locate v4 / OpenAPI multi-route direct playback** (with compliant headers and multi-CDN fallback) as well as **cloud-transcoded HLS** (`1080P` / `720P` / `480P` cleaned m3u8 playlists).
-   - Switch streams mid-playback using **百度网盘：切换到原画** (`Original`) and **百度网盘：切换到转码 1080P** (`Transcoded 1080P`) under the Playlist title (two-page sidebar) or video context menu (older Iris). The default route setting applies on initial playback.
+   - Switch streams mid-playback using **百度网盘：切换到原画** (`Original`) and **百度网盘：切换到转码 1080P** (`Transcoded 1080P`) under the title on the Playlist page. The default route setting applies on initial playback.
 4. **Automatic Same-Folder External Subtitles (`media_enhance`)**:
    - Automatically discovers and attaches matching `.srt` / `.ass` / `.ssa` / `.vtt` subtitle files in the same cloud folder when starting a video.
 
@@ -44,7 +44,7 @@ The sidebar panel is focused on account and preferences across four groups (**Ac
 
 ## Installation
 
-1. Open **Iris → Settings → Plugins → Discover → Manual Install → GitHub Repo…** and enter `iris-plugins/iris-plugin-baidupan`, **or** download the latest `community.baidupan.irisplugin` (with `SHA256SUMS`) from **Releases** and install via **Install Plugin Package**.
+1. Open **Iris → Settings → Plugins → Discover → Manual Install → GitHub Repository…** and enter `iris-plugins/iris-plugin-baidupan`, **or** download the latest `community.baidupan.irisplugin` (with `SHA256SUMS`) from **Releases** and install via **Local Package…** in the same place.
 2. Review and confirm the requested permissions.
 
 ## Compatibility & Verified Platforms
