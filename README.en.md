@@ -2,7 +2,9 @@
 
 # Baidu Netdisk Plugin (`community.baidupan` · Protocol 2 / ABI 2)
 
-A standalone **Baidu Netdisk Wasm sandbox plugin** for [Iris](https://github.com/Alpenl/iris) (`v0.0.27+`, Plugin API `0.0.1`; best with the two-page `Playlist / Browse` sidebar in `v0.0.29+`), built solely on the public `iris-plugin-sdk` with zero changes to Iris core.
+For Iris v0.0.43, use release 0.0.7 (API `0.0.3`). If already installed from GitHub, check for updates in Settings → Plugins to keep your existing data.
+
+A standalone **Baidu Netdisk Wasm sandbox plugin** for [Iris](https://github.com/Alpenl/iris) (`v0.0.43`, Plugin API `0.0.3`), built solely on the public `iris-plugin-sdk` with zero changes to Iris core.
 
 ## Features
 
@@ -47,7 +49,7 @@ The sidebar panel is focused on account and preferences across four groups (**Ac
 
 ## Compatibility & Verified Platforms
 
-- **Iris version**: Protocol 2 / ABI 2, Plugin API `0.0.1` (`Iris v0.0.27+`; best with `v0.0.29+`).
+- **Iris v0.0.43** · Protocol 2 / ABI 2 · API `0.0.3`.
 - **Verified platforms**: Offline unit tests (`cargo test --locked`), Clippy (native + `wasm32-unknown-unknown`), and reproducible Wasm packaging verified on macOS, Windows, and Linux CI (`ubuntu-24.04`).
 
 ## Local Development & Reproducible Packaging
